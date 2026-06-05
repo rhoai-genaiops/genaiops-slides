@@ -298,7 +298,7 @@ for pptx_idx, slide in enumerate(prs.slides):
         if has_gif and png_exists:
             # Screenshot + GIF overlay mode: perfect text from screenshot, live GIF on top
             entry['mode'] = 'gif_overlay'
-            entry['png'] = f"slide_images_hires/slide-{vis_n:02d}.png"
+            entry['png'] = f"slide_images_hires/{keynote_png(vis_n).name}"
             entry['gifs'] = []
             for shape in slide.shapes:
                 if shape.shape_type == MSO_SHAPE_TYPE.PICTURE:
@@ -335,7 +335,7 @@ for pptx_idx, slide in enumerate(prs.slides):
         else:
             # Screenshot mode
             entry['mode'] = 'screenshot'
-            entry['png'] = f"slide_images_hires/slide-{vis_n:02d}.png"
+            entry['png'] = f"slide_images_hires/{keynote_png(vis_n).name}"
 
     slides_data.append(entry)
     mode = entry.get('mode', 'hidden')
