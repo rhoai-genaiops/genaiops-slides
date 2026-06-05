@@ -114,9 +114,12 @@ for i, slide in enumerate(prs.slides):
 
 print(f"Visible slides: {vis}  (hidden: {len(prs.slides) - vis})")
 
-# Keynote PNG files are named slide_images.001.png, slide_images.002.png, etc.
+# pdftoppm pads with enough digits for the total count (2 for ≤99 pages, 3 for ≤999)
+_sample_pngs = sorted(SLIDE_IMAGES_DIR.glob("slide-*.png"))
+_PNG_PADDING = len(_sample_pngs[0].stem.split("-")[1]) if _sample_pngs else 2
+
 def keynote_png(visible_n):
-    return SLIDE_IMAGES_DIR / f"slide-{visible_n:02d}.png"
+    return SLIDE_IMAGES_DIR / f"slide-{visible_n:0{_PNG_PADDING}d}.png"
 
 
 # ── Helper functions ───────────────────────────────────────────────────────────
