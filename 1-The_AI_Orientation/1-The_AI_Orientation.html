@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Safety &amp; Guardrails — Slides</title>
+<title>1-The_AI_Orientation — Slides</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,500;1,600;1,700&family=Red+Hat+Text:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500&family=Overpass:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400&family=Barlow:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
@@ -31,34 +31,6 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  .titlebar {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    height: 40px;
-    background: var(--chrome);
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 16px;
-    z-index: 500;
-    font-family: 'Red Hat Display', sans-serif;
-  }
-  .titlebar-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--muted);
-    letter-spacing: 0.02em;
-  }
-  .dot-red {
-    width: 10px; height: 10px;
-    border-radius: 50%;
-    background: var(--accent);
-    flex-shrink: 0;
-  }
   .fs-btn {
     background: none;
     border: 1px solid var(--border);
@@ -74,7 +46,7 @@
 
   .progress-bar {
     position: fixed;
-    top: 40px; left: 0;
+    top: 0; left: 0;
     height: 2px;
     background: linear-gradient(90deg, var(--accent), var(--accent2));
     transition: width 0.3s cubic-bezier(0.4,0,0.2,1);
@@ -84,7 +56,7 @@
 
   .app {
     position: fixed;
-    top: 40px; left: 0; right: 0; bottom: 0;
+    top: 2px; left: 0; right: 0; bottom: 0;
     display: grid;
     grid-template-rows: 1fr 52px;
   }
@@ -218,16 +190,6 @@
 </style>
 </head>
 <body>
-
-<div class="titlebar">
-  <div class="titlebar-left">
-    <div class="dot-red"></div>
-    Safety &amp; Guardrails
-  </div>
-  <div>
-    <button class="fs-btn" onclick="toggleFullscreen()">&#x26F6; Fullscreen</button>
-  </div>
-</div>
 
 <div class="progress-bar" id="progress-bar" style="width:0%"></div>
 
@@ -427,6 +389,7 @@
 <span class="dot" onclick="goTo(91)" title="Slide 91"></span>
 <span class="dot" onclick="goTo(92)" title="Slide 92"></span>
     </div>
+    <button class="fs-btn" onclick="toggleFullscreen()">&#x26F6; Fullscreen</button>
     <div class="kbd-hint">
       <span class="kbd">&#8592;</span>
       <span class="kbd">&#8594;</span>
