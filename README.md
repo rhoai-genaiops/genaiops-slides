@@ -1,6 +1,8 @@
-# slides-to-html
+# genaiops-slides
 
-Convert a PowerPoint (.pptx) file to a self-contained HTML slideshow, preserving animated GIFs, fonts, diagrams, and colors.
+Slide decks for the AI501 GenAIOps Enablement course, served via GitHub Pages at `https://rhoai-genaiops.github.io/genaiops-slides/`.
+
+Also contains `convert.py` — a tool to convert PowerPoint (.pptx) files to self-contained HTML slideshows, preserving animated GIFs, fonts, diagrams, and colors.
 
 ## The approach
 
@@ -48,28 +50,41 @@ The script will:
 
 If you already ran the script before (PNGs exist), the `--pdf` flag is optional — it skips the `pdftoppm` step automatically.
 
+## Naming convention
+
+Use Linux-friendly names with no spaces to avoid URL encoding issues on GitHub Pages:
+
+| Pattern | Example |
+|---|---|
+| `N-Title_Words` | `1-The_AI_Orientation` |
+| `N.M-Title_Words` | `1.5-What_is_GenAIOps` |
+| Replace ` - ` with `-` | `2 - Prompt Engineering` → `2-Prompt_Engineering` |
+| Replace spaces with `_` | within the title |
+| Replace `&` with `and` | `Safety & Guardrails` → `Safety_and_Guardrails` |
+| Strip trailing spaces | `11 - MaaS ` → `11-MaaS` |
+
 ## Output structure
 
 Each deck gets its own subfolder, so multiple decks never collide:
 
 ```
-slides-to-html/
+genaiops-slides/
 ├── convert.py
-├── my-deck.pptx
-├── my-deck.pdf
-└── my-deck/                       # auto-created, named after the PPTX
-    ├── my-deck.html               # open this in a browser
-    ├── media/                     # images and GIFs extracted from the PPTX
-    └── slide_images_hires/        # 1920×1080 PNGs generated from the PDF
+├── requirements.txt
+├── my-deck.pptx          # source (not committed)
+├── my-deck.pdf           # source (not committed)
+└── my-deck/              # committed — served via GitHub Pages
+    ├── my-deck.html      # the slideshow
+    ├── media/            # images and GIFs extracted from the PPTX
+    └── slide_images_hires/  # 1920×1080 PNGs generated from the PDF
 ```
 
 ## HTML viewer features
 
-- Arrow buttons + keyboard navigation (←/→, Space, PageUp/Down, Home/End)
+- Prev/next arrow buttons + keyboard navigation (←/→, Space, PageUp/Down, Home/End)
 - Touch/swipe support
-- Dot strip for quick jumping
-- Slide counter and progress bar
-- Fullscreen button (F key)
+- Progress bar
+- Fullscreen button — goes full-screen on the slide itself (F key)
 - Hidden slides from the PPTX are automatically skipped
 
 ## How GIF overlay works
@@ -84,9 +99,8 @@ This means the static screenshot covers the GIF's "static frame" beneath it, and
 
 ## Notes
 
-- Keynote's default PNG export via AppleScript is only 720×405 — that's why we use PDF + `pdftoppm` instead, which gives crisp 1920×1080 output.
+- PDF + `pdftoppm` at 192dpi gives crisp 1920×1080 PNGs. Keynote's built-in PNG export is only 720×405 — avoid it.
 - Hidden slides (`show="0"` in the PPTX XML) are detected and excluded automatically.
-- **Use Linux-friendly names** (no spaces) for PPTX files and output folders to avoid URL encoding issues when serving via GitHub Pages. E.g. `2-prompt-engineering.pptx` instead of `2 - Prompt Engineering.pptx`.
 
 ## Reducing repo size: base64 embedding
 
