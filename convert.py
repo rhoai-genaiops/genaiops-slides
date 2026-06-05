@@ -112,14 +112,57 @@ for i, slide in enumerate(prs.slides):
         vis += 1
         visible_num[i] = vis
 
-print(f"Visible slides: {vis}  (hidden: {len(prs.slides) - vis})")
+total_slides = len(prs.slides)
+hidden_count = total_slides - vis
+print(f"Visible slides: {vis}  (hidden: {hidden_count})")
 
 # pdftoppm pads with enough digits for the total count (2 for ≤99 pages, 3 for ≤999)
 _sample_pngs = sorted(SLIDE_IMAGES_DIR.glob("slide-*.png"))
 _PNG_PADDING = len(_sample_pngs[0].stem.split("-")[1]) if _sample_pngs else 2
+_PDF_PAGE_COUNT = len(_sample_pngs)
 
-def keynote_png(visible_n):
-    return SLIDE_IMAGES_DIR / f"slide-{visible_n:0{_PNG_PADDING}d}.png"
+# If the PDF includes hidden slides, page numbers match pptx_idx+1.
+# If the PDF only has visible slides, page numbers match vis_n.
+_PDF_INCLUDES_HIDDEN = (_PDF_PAGE_COUNT == total_slides and hidden_count > 0)
+if _PDF_INCLUDES_HIDDEN:
+    print(f"PDF includes hidden slides ({_PDF_PAGE_COUNT} pages = {total_slides} total PPTX slides)")
+
+def keynote_png(pptx_idx, vis_n):
+    page = (pptx_idx + 1) if _PDF_INCLUDES_HIDDEN else vis_n
+    return SLIDE_IMAGES_DIR / f"slide-{page:0{_PNG_PADDING}d}.png"
+
+
+def gif_matches_screenshot(gif_path, png_path, left_pct, top_pct, width_pct, height_pct, threshold=0.10):
+    """Return True if the GIF's first frame visually matches the corresponding area in the screenshot."""
+    try:
+        from PIL import Image
+        import numpy as np
+
+        slide_img = Image.open(png_path).convert("RGB")
+        sw, sh = slide_img.size
+
+        x0 = int(left_pct / 100 * sw)
+        y0 = int(top_pct / 100 * sh)
+        x1 = int((left_pct + width_pct) / 100 * sw)
+        y1 = int((top_pct + height_pct) / 100 * sh)
+        x1, y1 = min(x1, sw), min(y1, sh)
+        if x1 <= x0 or y1 <= y0:
+            return True
+
+        crop = slide_img.crop((x0, y0, x1, y1))
+
+        gif_img = Image.open(gif_path)
+        gif_img.seek(0)
+        gif_frame = gif_img.convert("RGB")
+
+        size = (64, 64)
+        crop_r = np.array(crop.resize(size), dtype=float)
+        gif_r  = np.array(gif_frame.resize(size), dtype=float)
+
+        mae = np.mean(np.abs(crop_r - gif_r)) / 255.0
+        return mae < threshold
+    except Exception:
+        return True  # if comparison fails, assume match and overlay
 
 
 # ── Helper functions ───────────────────────────────────────────────────────────
@@ -292,29 +335,43 @@ for pptx_idx, slide in enumerate(prs.slides):
     }
 
     if not hidden:
-        png_path = keynote_png(vis_n)
+        png_path = keynote_png(pptx_idx, vis_n)
         png_exists = png_path.exists()
 
         if has_gif and png_exists:
             # Screenshot + GIF overlay mode: perfect text from screenshot, live GIF on top
             entry['mode'] = 'gif_overlay'
-            entry['png'] = f"slide_images_hires/{keynote_png(vis_n).name}"
+            entry['png'] = f"slide_images_hires/{keynote_png(pptx_idx, vis_n).name}"
             entry['gifs'] = []
+            png_path = keynote_png(pptx_idx, vis_n)
             for shape in slide.shapes:
                 if shape.shape_type == MSO_SHAPE_TYPE.PICTURE:
                     try:
                         rId = shape._element.blipFill.blip.rEmbed
                         fname = slide.part.rels[rId].target_ref.split('/')[-1]
                         if fname.lower().endswith('.gif'):
+                            left  = emu_to_pct_x(shape.left or 0)
+                            top   = emu_to_pct_y(shape.top or 0)
+                            width = emu_to_pct_x(shape.width or 0)
+                            height = emu_to_pct_y(shape.height or 0)
+                            gif_file = MEDIA_DIR / fname
+                            if gif_file.exists() and not gif_matches_screenshot(
+                                    gif_file, png_path, left, top, width, height):
+                                print(f"    GIF {fname} does not match screenshot area — skipping overlay")
+                                continue
                             entry['gifs'].append({
                                 'src': f"media/{fname}",
-                                'left': emu_to_pct_x(shape.left or 0),
-                                'top': emu_to_pct_y(shape.top or 0),
-                                'width': emu_to_pct_x(shape.width or 0),
-                                'height': emu_to_pct_y(shape.height or 0),
+                                'left': left,
+                                'top': top,
+                                'width': width,
+                                'height': height,
                             })
                     except Exception:
                         pass
+            # If no GIFs matched the screenshot, fall back to pure screenshot mode
+            if not entry['gifs']:
+                entry['mode'] = 'screenshot'
+                del entry['gifs']
         elif not png_exists:
             # Fallback HTML mode if screenshot missing
             entry['mode'] = 'html'
@@ -335,7 +392,7 @@ for pptx_idx, slide in enumerate(prs.slides):
         else:
             # Screenshot mode
             entry['mode'] = 'screenshot'
-            entry['png'] = f"slide_images_hires/{keynote_png(vis_n).name}"
+            entry['png'] = f"slide_images_hires/{keynote_png(pptx_idx, vis_n).name}"
 
     slides_data.append(entry)
     mode = entry.get('mode', 'hidden')
@@ -468,7 +525,7 @@ def build_slide_div(slide_entry, display_idx):
                 f'position:absolute;'
                 f'left:{gif["left"]}%;top:{gif["top"]}%;'
                 f'width:{gif["width"]}%;height:{gif["height"]}%;'
-                f'object-fit:contain;" />'
+                f'object-fit:fill;" />'
             )
         return (
             f'<div class="slide" id="{slide_id}">'
