@@ -502,10 +502,6 @@ all_slides_html = "\n".join(
     build_slide_div(s, i + 1) for i, s in enumerate(visible_slides)
 )
 
-dots_html = "\n".join(
-    f'<span class="dot" onclick="goTo({i+1})" title="Slide {i+1}"></span>'
-    for i in range(total_slides)
-)
 
 HTML = f"""<!DOCTYPE html>
 <html lang="en">
@@ -645,38 +641,7 @@ HTML = f"""<!DOCTYPE html>
   }}
 
   .counter {{
-    font-family: 'Red Hat Text', monospace;
-    font-size: 12px;
-    color: var(--muted);
-    white-space: nowrap;
-    min-width: 55px;
-    letter-spacing: 0.05em;
-  }}
-
-  .dots-scroll {{
-    flex: 1;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    overflow-x: auto;
-    padding: 6px 0;
-    scrollbar-width: none;
-  }}
-  .dots-scroll::-webkit-scrollbar {{ display: none; }}
-
-  .dot {{
-    width: 7px; height: 7px;
-    border-radius: 50%;
-    background: var(--border);
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: background 0.15s, transform 0.15s;
-  }}
-  .dot:hover {{ background: var(--muted); transform: scale(1.4); }}
-  .dot.active {{
-    background: var(--accent);
-    transform: scale(1.5);
-    box-shadow: 0 0 6px rgba(232,53,53,0.5);
+    display: none;
   }}
 
   .kbd-hint {{
@@ -712,10 +677,6 @@ HTML = f"""<!DOCTYPE html>
   </div>
 
   <div class="chrome">
-    <div class="counter" id="counter">1 / {total_slides}</div>
-    <div class="dots-scroll" id="dots">
-{dots_html}
-    </div>
     <button class="fs-btn" onclick="toggleFullscreen()">&#x26F6; Fullscreen</button>
     <div class="kbd-hint">
       <span class="kbd">&#8592;</span>
@@ -731,22 +692,15 @@ HTML = f"""<!DOCTYPE html>
 (function() {{
   const TOTAL = {total_slides};
   let current = 1;
-  const dots = Array.from(document.querySelectorAll('.dot'));
 
   function goTo(n) {{
     n = Math.max(1, Math.min(TOTAL, n));
     const prevEl = document.getElementById('slide-' + current);
     if (prevEl) prevEl.classList.remove('active');
-    if (dots[current-1]) dots[current-1].classList.remove('active');
-
     current = n;
 
     const curEl = document.getElementById('slide-' + current);
     if (curEl) curEl.classList.add('active');
-    if (dots[current-1]) {{
-      dots[current-1].classList.add('active');
-      dots[current-1].scrollIntoView({{ behavior: 'smooth', block: 'nearest', inline: 'center' }});
-    }}
 
     document.getElementById('counter').textContent = current + ' / ' + TOTAL;
     const pct = TOTAL > 1 ? ((current - 1) / (TOTAL - 1) * 100).toFixed(2) : 100;
@@ -760,8 +714,9 @@ HTML = f"""<!DOCTYPE html>
   window.prevSlide = function() {{ goTo(current - 1); }};
 
   window.toggleFullscreen = function() {{
+    const el = document.getElementById('slide-viewport');
     if (!document.fullscreenElement) {{
-      document.documentElement.requestFullscreen().catch(() => {{}});
+      el.requestFullscreen().catch(() => {{}});
     }} else {{
       document.exitFullscreen();
     }}
