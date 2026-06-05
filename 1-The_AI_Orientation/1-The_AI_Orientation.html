@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Safety &amp; Guardrails — Slides</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,500;1,600;1,700&family=Red+Hat+Text:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500&family=Overpass:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400&family=Barlow:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root {
+    --bg: #111216;
+    --chrome: #18191f;
+    --chrome2: #1d1e26;
+    --border: #2c2e3d;
+    --accent: #e83535;
+    --accent2: #5b8af5;
+    --text: #dde1f0;
+    --muted: #5c6078;
+  }
+
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Red Hat Text', 'Overpass', sans-serif;
+    height: 100%;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .titlebar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 40px;
+    background: var(--chrome);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    z-index: 500;
+    font-family: 'Red Hat Display', sans-serif;
+  }
+  .titlebar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+  .dot-red {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+  .fs-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--muted);
+    font-size: 11px;
+    padding: 3px 10px;
+    cursor: pointer;
+    font-family: 'Red Hat Text', monospace;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+  }
+  .fs-btn:hover { color: var(--text); border-color: var(--accent2); background: rgba(91,138,245,0.08); }
+
+  .progress-bar {
+    position: fixed;
+    top: 40px; left: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.3s cubic-bezier(0.4,0,0.2,1);
+    z-index: 500;
+    box-shadow: 0 0 8px rgba(232,53,53,0.4);
+  }
+
+  .app {
+    position: fixed;
+    top: 40px; left: 0; right: 0; bottom: 0;
+    display: grid;
+    grid-template-rows: 1fr 52px;
+  }
+
+  .stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    padding: 20px 64px;
+    background: radial-gradient(ellipse at center, #1a1b22 0%, var(--bg) 70%);
+  }
+
+  .slide-viewport {
+    position: relative;
+    aspect-ratio: 9144000 / 5143500;
+    max-width: calc((100vh - 92px - 52px) * 9144000 / 5143500);
+    max-height: calc(100vh - 92px - 52px);
+    width: 100%;
+    background: #fff;
+    border-radius: 3px;
+    overflow: hidden;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.06),
+      0 4px 12px rgba(0,0,0,0.3),
+      0 20px 60px rgba(0,0,0,0.5),
+      0 60px 120px rgba(0,0,0,0.3);
+  }
+
+  .slide {
+    display: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .slide.active { display: block; }
+
+  .nav-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(24, 25, 31, 0.7);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    width: 44px; height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 18px;
+    user-select: none;
+    backdrop-filter: blur(12px);
+    transition: background 0.15s, border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+    z-index: 100;
+  }
+  .nav-btn:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    transform: translateY(-50%) scale(1.1);
+    box-shadow: 0 0 20px rgba(232,53,53,0.3);
+  }
+  .nav-btn.prev { left: 12px; }
+  .nav-btn.next { right: 12px; }
+  .nav-btn.disabled { opacity: 0.2; pointer-events: none; }
+
+  .chrome {
+    background: var(--chrome);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+    height: 52px;
+  }
+
+  .counter {
+    font-family: 'Red Hat Text', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    min-width: 55px;
+    letter-spacing: 0.05em;
+  }
+
+  .dots-scroll {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    padding: 6px 0;
+    scrollbar-width: none;
+  }
+  .dots-scroll::-webkit-scrollbar { display: none; }
+
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--border);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s, transform 0.15s;
+  }
+  .dot:hover { background: var(--muted); transform: scale(1.4); }
+  .dot.active {
+    background: var(--accent);
+    transform: scale(1.5);
+    box-shadow: 0 0 6px rgba(232,53,53,0.5);
+  }
+
+  .kbd-hint {
+    font-family: 'Red Hat Text', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    opacity: 0.7;
+  }
+  .kbd {
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-size: 9px;
+    background: var(--chrome2);
+  }
+</style>
+</head>
+<body>
+
+<div class="titlebar">
+  <div class="titlebar-left">
+    <div class="dot-red"></div>
+    Safety &amp; Guardrails
+  </div>
+  <div>
+    <button class="fs-btn" onclick="toggleFullscreen()">&#x26F6; Fullscreen</button>
+  </div>
+</div>
+
+<div class="progress-bar" id="progress-bar" style="width:0%"></div>
+
+<div class="app">
+  <div class="stage">
+    <button class="nav-btn prev disabled" id="btn-prev" onclick="prevSlide()">&#8592;</button>
+    <div class="slide-viewport" id="slide-viewport">
+<div class="slide" id="slide-1"><img src="slide_images_hires/slide-01.png" alt="Slide 1" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-2"><img src="slide_images_hires/slide-02.png" alt="Slide 2" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-3"><img src="slide_images_hires/slide-03.png" alt="Slide 3" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-4"><img src="slide_images_hires/slide-04.png" alt="Slide 4" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-5"><img src="slide_images_hires/slide-05.png" alt="Slide 5" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-6"><img src="slide_images_hires/slide-06.png" alt="Slide 6" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-7"><img src="slide_images_hires/slide-07.png" alt="Slide 7" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-8"><img src="slide_images_hires/slide-08.png" alt="Slide 8" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-9"><img src="slide_images_hires/slide-09.png" alt="Slide 9" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image150.gif" alt="" style="position:absolute;left:24.063%;top:28.5676%;width:51.875%;height:51.8519%;object-fit:contain;" /></div>
+<div class="slide" id="slide-10"><img src="slide_images_hires/slide-10.png" alt="Slide 10" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-11"><img src="slide_images_hires/slide-11.png" alt="Slide 11" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-12"><img src="slide_images_hires/slide-12.png" alt="Slide 12" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-13"><img src="slide_images_hires/slide-13.png" alt="Slide 13" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-14"><img src="slide_images_hires/slide-14.png" alt="Slide 14" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-15"><img src="slide_images_hires/slide-15.png" alt="Slide 15" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-16"><img src="slide_images_hires/slide-16.png" alt="Slide 16" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-17"><img src="slide_images_hires/slide-17.png" alt="Slide 17" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-18"><img src="slide_images_hires/slide-18.png" alt="Slide 18" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image160.gif" alt="" style="position:absolute;left:70.3308%;top:30.2158%;width:28.8856%;height:51.3522%;object-fit:contain;" /></div>
+<div class="slide" id="slide-19"><img src="slide_images_hires/slide-19.png" alt="Slide 19" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image140.gif" alt="" style="position:absolute;left:27.2277%;top:20.6032%;width:48.1942%;height:48.1725%;object-fit:contain;" /></div>
+<div class="slide" id="slide-20"><img src="slide_images_hires/slide-20.png" alt="Slide 20" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-21"><img src="slide_images_hires/slide-21.png" alt="Slide 21" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-22"><img src="slide_images_hires/slide-22.png" alt="Slide 22" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-23"><img src="slide_images_hires/slide-23.png" alt="Slide 23" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image142.gif" alt="" style="position:absolute;left:72.7765%;top:38.3827%;width:19.9652%;height:23.2347%;object-fit:contain;" /></div>
+<div class="slide" id="slide-24"><img src="slide_images_hires/slide-24.png" alt="Slide 24" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image134.gif" alt="" style="position:absolute;left:29.257%;top:27.4441%;width:44.9926%;height:62.5348%;object-fit:contain;" /></div>
+<div class="slide" id="slide-25"><img src="slide_images_hires/slide-25.png" alt="Slide 25" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image169.gif" alt="" style="position:absolute;left:72.3023%;top:35.591%;width:27.3909%;height:41.4591%;object-fit:contain;" /></div>
+<div class="slide" id="slide-26"><img src="slide_images_hires/slide-26.png" alt="Slide 26" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-27"><img src="slide_images_hires/slide-27.png" alt="Slide 27" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-28"><img src="slide_images_hires/slide-28.png" alt="Slide 28" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-29"><img src="slide_images_hires/slide-29.png" alt="Slide 29" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-30"><img src="slide_images_hires/slide-30.png" alt="Slide 30" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-31"><img src="slide_images_hires/slide-31.png" alt="Slide 31" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-32"><img src="slide_images_hires/slide-32.png" alt="Slide 32" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-33"><img src="slide_images_hires/slide-33.png" alt="Slide 33" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-34"><img src="slide_images_hires/slide-34.png" alt="Slide 34" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-35"><img src="slide_images_hires/slide-35.png" alt="Slide 35" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-36"><img src="slide_images_hires/slide-36.png" alt="Slide 36" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-37"><img src="slide_images_hires/slide-37.png" alt="Slide 37" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-38"><img src="slide_images_hires/slide-38.png" alt="Slide 38" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-39"><img src="slide_images_hires/slide-39.png" alt="Slide 39" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image162.gif" alt="" style="position:absolute;left:61.1534%;top:52.7099%;width:37.1356%;height:37.2516%;object-fit:contain;" /></div>
+<div class="slide" id="slide-40"><img src="slide_images_hires/slide-40.png" alt="Slide 40" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image161.gif" alt="" style="position:absolute;left:17.1818%;top:29.1436%;width:65.6365%;height:46.1593%;object-fit:contain;" /></div>
+<div class="slide" id="slide-41"><img src="slide_images_hires/slide-41.png" alt="Slide 41" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-42"><img src="slide_images_hires/slide-42.png" alt="Slide 42" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-43"><img src="slide_images_hires/slide-43.png" alt="Slide 43" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-44"><img src="slide_images_hires/slide-44.png" alt="Slide 44" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image153.gif" alt="" style="position:absolute;left:33.6652%;top:61.3896%;width:34.6391%;height:36.6064%;object-fit:contain;" /></div>
+<div class="slide" id="slide-45"><img src="slide_images_hires/slide-45.png" alt="Slide 45" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-46"><img src="slide_images_hires/slide-46.png" alt="Slide 46" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image154.gif" alt="" style="position:absolute;left:34.7578%;top:32.6009%;width:30.4845%;height:41.8975%;object-fit:contain;" /></div>
+<div class="slide" id="slide-47"><img src="slide_images_hires/slide-47.png" alt="Slide 47" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-48"><img src="slide_images_hires/slide-48.png" alt="Slide 48" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-49"><img src="slide_images_hires/slide-49.png" alt="Slide 49" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-50"><img src="slide_images_hires/slide-50.png" alt="Slide 50" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-51"><img src="slide_images_hires/slide-51.png" alt="Slide 51" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-52"><img src="slide_images_hires/slide-52.png" alt="Slide 52" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-53"><img src="slide_images_hires/slide-53.png" alt="Slide 53" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-54"><img src="slide_images_hires/slide-54.png" alt="Slide 54" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-55"><img src="slide_images_hires/slide-55.png" alt="Slide 55" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-56"><img src="slide_images_hires/slide-56.png" alt="Slide 56" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image164.gif" alt="" style="position:absolute;left:32.0743%;top:56.554%;width:34.7413%;height:34.7258%;object-fit:contain;" /></div>
+<div class="slide" id="slide-57"><img src="slide_images_hires/slide-57.png" alt="Slide 57" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-58"><img src="slide_images_hires/slide-58.png" alt="Slide 58" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-59"><img src="slide_images_hires/slide-59.png" alt="Slide 59" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-60"><img src="slide_images_hires/slide-60.png" alt="Slide 60" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-61"><img src="slide_images_hires/slide-61.png" alt="Slide 61" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image155.gif" alt="" style="position:absolute;left:24.063%;top:42.1513%;width:51.875%;height:51.4815%;object-fit:contain;" /></div>
+<div class="slide" id="slide-62"><img src="slide_images_hires/slide-62.png" alt="Slide 62" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image165.gif" alt="" style="position:absolute;left:25.0946%;top:27.0742%;width:49.8109%;height:59.9242%;object-fit:contain;" /></div>
+<div class="slide" id="slide-63"><img src="slide_images_hires/slide-63.png" alt="Slide 63" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-64"><img src="slide_images_hires/slide-64.png" alt="Slide 64" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image167.gif" alt="" style="position:absolute;left:50.0%;top:29.5126%;width:43.0747%;height:57.1775%;object-fit:contain;" /></div>
+<div class="slide" id="slide-65"><img src="slide_images_hires/slide-65.png" alt="Slide 65" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-66"><img src="slide_images_hires/slide-66.png" alt="Slide 66" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-67"><img src="slide_images_hires/slide-67.png" alt="Slide 67" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image179.gif" alt="" style="position:absolute;left:60.199%;top:39.7682%;width:36.4671%;height:36.4508%;object-fit:contain;" /></div>
+<div class="slide" id="slide-68"><img src="slide_images_hires/slide-68.png" alt="Slide 68" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-69"><img src="slide_images_hires/slide-69.png" alt="Slide 69" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-70"><img src="slide_images_hires/slide-70.png" alt="Slide 70" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-71"><img src="slide_images_hires/slide-71.png" alt="Slide 71" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-72"><img src="slide_images_hires/slide-72.png" alt="Slide 72" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image180.gif" alt="" style="position:absolute;left:57.9292%;top:33.5093%;width:39.0051%;height:51.5194%;object-fit:contain;" /></div>
+<div class="slide" id="slide-73"><img src="slide_images_hires/slide-73.png" alt="Slide 73" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image142.gif" alt="" style="position:absolute;left:56.3566%;top:44.964%;width:33.8615%;height:39.4065%;object-fit:contain;" /></div>
+<div class="slide" id="slide-74"><img src="slide_images_hires/slide-74.png" alt="Slide 74" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image166.gif" alt="" style="position:absolute;left:57.8439%;top:42.4176%;width:31.8613%;height:38.0714%;object-fit:contain;" /></div>
+<div class="slide" id="slide-75"><img src="slide_images_hires/slide-75.png" alt="Slide 75" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-76"><img src="slide_images_hires/slide-76.png" alt="Slide 76" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image166.gif" alt="" style="position:absolute;left:57.8439%;top:42.4176%;width:31.8613%;height:38.0714%;object-fit:contain;" /></div>
+<div class="slide" id="slide-77"><img src="slide_images_hires/slide-77.png" alt="Slide 77" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image142.gif" alt="" style="position:absolute;left:56.3566%;top:44.964%;width:33.8615%;height:39.4065%;object-fit:contain;" /></div>
+<div class="slide" id="slide-78"><img src="slide_images_hires/slide-78.png" alt="Slide 78" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image166.gif" alt="" style="position:absolute;left:57.8439%;top:42.4176%;width:31.8613%;height:38.0714%;object-fit:contain;" /></div>
+<div class="slide" id="slide-79"><img src="slide_images_hires/slide-79.png" alt="Slide 79" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-80"><img src="slide_images_hires/slide-80.png" alt="Slide 80" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image171.gif" alt="" style="position:absolute;left:65.6772%;top:35.1852%;width:33.3333%;height:29.6296%;object-fit:contain;" /></div>
+<div class="slide" id="slide-81"><img src="slide_images_hires/slide-81.png" alt="Slide 81" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image174.gif" alt="" style="position:absolute;left:36.1797%;top:29.9691%;width:36.9591%;height:65.705%;object-fit:contain;" /></div>
+<div class="slide" id="slide-82"><img src="slide_images_hires/slide-82.png" alt="Slide 82" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image142.gif" alt="" style="position:absolute;left:56.3566%;top:44.964%;width:33.8615%;height:39.4065%;object-fit:contain;" /></div>
+<div class="slide" id="slide-83"><img src="slide_images_hires/slide-83.png" alt="Slide 83" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image170.gif" alt="" style="position:absolute;left:52.1993%;top:39.3133%;width:36.0346%;height:36.0834%;object-fit:contain;" /></div>
+<div class="slide" id="slide-84"><img src="slide_images_hires/slide-84.png" alt="Slide 84" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image175.gif" alt="" style="position:absolute;left:55.4727%;top:42.4174%;width:42.3215%;height:36.7126%;object-fit:contain;" /></div>
+<div class="slide" id="slide-85"><img src="slide_images_hires/slide-85.png" alt="Slide 85" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image166.gif" alt="" style="position:absolute;left:57.8439%;top:42.4176%;width:31.8613%;height:38.0714%;object-fit:contain;" /></div>
+<div class="slide" id="slide-86"><img src="slide_images_hires/slide-86.png" alt="Slide 86" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image176.gif" alt="" style="position:absolute;left:15.6604%;top:24.1115%;width:68.6792%;height:69.1389%;object-fit:contain;" /></div>
+<div class="slide" id="slide-87"><img src="slide_images_hires/slide-87.png" alt="Slide 87" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image177.gif" alt="" style="position:absolute;left:29.1094%;top:29.2201%;width:41.781%;height:55.6328%;object-fit:contain;" /></div>
+<div class="slide" id="slide-88"><img src="slide_images_hires/slide-88.png" alt="Slide 88" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-89"><img src="slide_images_hires/slide-89.png" alt="Slide 89" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-90"><img src="slide_images_hires/slide-90.png" alt="Slide 90" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /><img src="media/image178.gif" alt="" style="position:absolute;left:22.7843%;top:27.4439%;width:51.875%;height:51.8519%;object-fit:contain;" /></div>
+<div class="slide" id="slide-91"><img src="slide_images_hires/slide-91.png" alt="Slide 91" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+<div class="slide" id="slide-92"><img src="slide_images_hires/slide-92.png" alt="Slide 92" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" /></div>
+    </div>
+    <button class="nav-btn next" id="btn-next" onclick="nextSlide()">&#8594;</button>
+  </div>
+
+  <div class="chrome">
+    <div class="counter" id="counter">1 / 92</div>
+    <div class="dots-scroll" id="dots">
+<span class="dot" onclick="goTo(1)" title="Slide 1"></span>
+<span class="dot" onclick="goTo(2)" title="Slide 2"></span>
+<span class="dot" onclick="goTo(3)" title="Slide 3"></span>
+<span class="dot" onclick="goTo(4)" title="Slide 4"></span>
+<span class="dot" onclick="goTo(5)" title="Slide 5"></span>
+<span class="dot" onclick="goTo(6)" title="Slide 6"></span>
+<span class="dot" onclick="goTo(7)" title="Slide 7"></span>
+<span class="dot" onclick="goTo(8)" title="Slide 8"></span>
+<span class="dot" onclick="goTo(9)" title="Slide 9"></span>
+<span class="dot" onclick="goTo(10)" title="Slide 10"></span>
+<span class="dot" onclick="goTo(11)" title="Slide 11"></span>
+<span class="dot" onclick="goTo(12)" title="Slide 12"></span>
+<span class="dot" onclick="goTo(13)" title="Slide 13"></span>
+<span class="dot" onclick="goTo(14)" title="Slide 14"></span>
+<span class="dot" onclick="goTo(15)" title="Slide 15"></span>
+<span class="dot" onclick="goTo(16)" title="Slide 16"></span>
+<span class="dot" onclick="goTo(17)" title="Slide 17"></span>
+<span class="dot" onclick="goTo(18)" title="Slide 18"></span>
+<span class="dot" onclick="goTo(19)" title="Slide 19"></span>
+<span class="dot" onclick="goTo(20)" title="Slide 20"></span>
+<span class="dot" onclick="goTo(21)" title="Slide 21"></span>
+<span class="dot" onclick="goTo(22)" title="Slide 22"></span>
+<span class="dot" onclick="goTo(23)" title="Slide 23"></span>
+<span class="dot" onclick="goTo(24)" title="Slide 24"></span>
+<span class="dot" onclick="goTo(25)" title="Slide 25"></span>
+<span class="dot" onclick="goTo(26)" title="Slide 26"></span>
+<span class="dot" onclick="goTo(27)" title="Slide 27"></span>
+<span class="dot" onclick="goTo(28)" title="Slide 28"></span>
+<span class="dot" onclick="goTo(29)" title="Slide 29"></span>
+<span class="dot" onclick="goTo(30)" title="Slide 30"></span>
+<span class="dot" onclick="goTo(31)" title="Slide 31"></span>
+<span class="dot" onclick="goTo(32)" title="Slide 32"></span>
+<span class="dot" onclick="goTo(33)" title="Slide 33"></span>
+<span class="dot" onclick="goTo(34)" title="Slide 34"></span>
+<span class="dot" onclick="goTo(35)" title="Slide 35"></span>
+<span class="dot" onclick="goTo(36)" title="Slide 36"></span>
+<span class="dot" onclick="goTo(37)" title="Slide 37"></span>
+<span class="dot" onclick="goTo(38)" title="Slide 38"></span>
+<span class="dot" onclick="goTo(39)" title="Slide 39"></span>
+<span class="dot" onclick="goTo(40)" title="Slide 40"></span>
+<span class="dot" onclick="goTo(41)" title="Slide 41"></span>
+<span class="dot" onclick="goTo(42)" title="Slide 42"></span>
+<span class="dot" onclick="goTo(43)" title="Slide 43"></span>
+<span class="dot" onclick="goTo(44)" title="Slide 44"></span>
+<span class="dot" onclick="goTo(45)" title="Slide 45"></span>
+<span class="dot" onclick="goTo(46)" title="Slide 46"></span>
+<span class="dot" onclick="goTo(47)" title="Slide 47"></span>
+<span class="dot" onclick="goTo(48)" title="Slide 48"></span>
+<span class="dot" onclick="goTo(49)" title="Slide 49"></span>
+<span class="dot" onclick="goTo(50)" title="Slide 50"></span>
+<span class="dot" onclick="goTo(51)" title="Slide 51"></span>
+<span class="dot" onclick="goTo(52)" title="Slide 52"></span>
+<span class="dot" onclick="goTo(53)" title="Slide 53"></span>
+<span class="dot" onclick="goTo(54)" title="Slide 54"></span>
+<span class="dot" onclick="goTo(55)" title="Slide 55"></span>
+<span class="dot" onclick="goTo(56)" title="Slide 56"></span>
+<span class="dot" onclick="goTo(57)" title="Slide 57"></span>
+<span class="dot" onclick="goTo(58)" title="Slide 58"></span>
+<span class="dot" onclick="goTo(59)" title="Slide 59"></span>
+<span class="dot" onclick="goTo(60)" title="Slide 60"></span>
+<span class="dot" onclick="goTo(61)" title="Slide 61"></span>
+<span class="dot" onclick="goTo(62)" title="Slide 62"></span>
+<span class="dot" onclick="goTo(63)" title="Slide 63"></span>
+<span class="dot" onclick="goTo(64)" title="Slide 64"></span>
+<span class="dot" onclick="goTo(65)" title="Slide 65"></span>
+<span class="dot" onclick="goTo(66)" title="Slide 66"></span>
+<span class="dot" onclick="goTo(67)" title="Slide 67"></span>
+<span class="dot" onclick="goTo(68)" title="Slide 68"></span>
+<span class="dot" onclick="goTo(69)" title="Slide 69"></span>
+<span class="dot" onclick="goTo(70)" title="Slide 70"></span>
+<span class="dot" onclick="goTo(71)" title="Slide 71"></span>
+<span class="dot" onclick="goTo(72)" title="Slide 72"></span>
+<span class="dot" onclick="goTo(73)" title="Slide 73"></span>
+<span class="dot" onclick="goTo(74)" title="Slide 74"></span>
+<span class="dot" onclick="goTo(75)" title="Slide 75"></span>
+<span class="dot" onclick="goTo(76)" title="Slide 76"></span>
+<span class="dot" onclick="goTo(77)" title="Slide 77"></span>
+<span class="dot" onclick="goTo(78)" title="Slide 78"></span>
+<span class="dot" onclick="goTo(79)" title="Slide 79"></span>
+<span class="dot" onclick="goTo(80)" title="Slide 80"></span>
+<span class="dot" onclick="goTo(81)" title="Slide 81"></span>
+<span class="dot" onclick="goTo(82)" title="Slide 82"></span>
+<span class="dot" onclick="goTo(83)" title="Slide 83"></span>
+<span class="dot" onclick="goTo(84)" title="Slide 84"></span>
+<span class="dot" onclick="goTo(85)" title="Slide 85"></span>
+<span class="dot" onclick="goTo(86)" title="Slide 86"></span>
+<span class="dot" onclick="goTo(87)" title="Slide 87"></span>
+<span class="dot" onclick="goTo(88)" title="Slide 88"></span>
+<span class="dot" onclick="goTo(89)" title="Slide 89"></span>
+<span class="dot" onclick="goTo(90)" title="Slide 90"></span>
+<span class="dot" onclick="goTo(91)" title="Slide 91"></span>
+<span class="dot" onclick="goTo(92)" title="Slide 92"></span>
+    </div>
+    <div class="kbd-hint">
+      <span class="kbd">&#8592;</span>
+      <span class="kbd">&#8594;</span>
+      &nbsp;navigate &nbsp;
+      <span class="kbd">F</span>
+      fullscreen
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const TOTAL = 92;
+  let current = 1;
+  const dots = Array.from(document.querySelectorAll('.dot'));
+
+  function goTo(n) {
+    n = Math.max(1, Math.min(TOTAL, n));
+    const prevEl = document.getElementById('slide-' + current);
+    if (prevEl) prevEl.classList.remove('active');
+    if (dots[current-1]) dots[current-1].classList.remove('active');
+
+    current = n;
+
+    const curEl = document.getElementById('slide-' + current);
+    if (curEl) curEl.classList.add('active');
+    if (dots[current-1]) {
+      dots[current-1].classList.add('active');
+      dots[current-1].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+
+    document.getElementById('counter').textContent = current + ' / ' + TOTAL;
+    const pct = TOTAL > 1 ? ((current - 1) / (TOTAL - 1) * 100).toFixed(2) : 100;
+    document.getElementById('progress-bar').style.width = pct + '%';
+    document.getElementById('btn-prev').classList.toggle('disabled', current === 1);
+    document.getElementById('btn-next').classList.toggle('disabled', current === TOTAL);
+  }
+
+  window.goTo = goTo;
+  window.nextSlide = function() { goTo(current + 1); };
+  window.prevSlide = function() { goTo(current - 1); };
+
+  window.toggleFullscreen = function() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen();
+    }
+  };
+
+  document.addEventListener('keydown', function(e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    switch(e.key) {
+      case 'ArrowRight': case 'ArrowDown': case 'PageDown':
+        e.preventDefault(); nextSlide(); break;
+      case 'ArrowLeft': case 'ArrowUp': case 'PageUp':
+        e.preventDefault(); prevSlide(); break;
+      case ' ':
+        e.preventDefault(); nextSlide(); break;
+      case 'Home': e.preventDefault(); goTo(1); break;
+      case 'End': e.preventDefault(); goTo(TOTAL); break;
+      case 'f': case 'F': toggleFullscreen(); break;
+    }
+  });
+
+  let touchStartX = 0;
+  document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 50) dx < 0 ? nextSlide() : prevSlide();
+  });
+
+  goTo(1);
+})();
+</script>
+</body>
+</html>
